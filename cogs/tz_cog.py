@@ -1,6 +1,9 @@
+# Pain
+
 from datetime import datetime as dt
 from typing import Optional
 from zoneinfo import ZoneInfo
+from humanize import naturaldelta
 
 import discord
 from discord.ext import commands
@@ -54,6 +57,9 @@ def make_it_valid(input_str: str) -> str | None:
 
     return None
 
+def parse_timezone(input_str):
+    return
+
 def validate_timezone(input_str: str) -> bool:
     try:
         dt.now(ZoneInfo(input_str))
@@ -68,13 +74,13 @@ class tzCog(commands.Cog, name='tz'):
         self.bot = bot
 
     @commands.group(name='tz', invoke_without_command=True)
-    async def tz(self, ctx, user: Optional[str] = None):
+    async def tz(self, ctx, *, user: Optional[str] = None):
         target = ctx.author
         if user is not None:
             try:
                 target = await commands.MemberConverter().convert(ctx, user)
             except commands.MemberNotFound:
-                await send_embed(ctx, f'<@{ctx.author.id}>: Could not find that user... provide a user name, mention, or ID')
+                await send_embed(ctx, f'<@{ctx.author.id}>: Could not find that user... provide a username, mention, or ID')
                 return
 
         zone_str = db.get_timezone(target.id)
@@ -88,8 +94,8 @@ class tzCog(commands.Cog, name='tz'):
             return
 
         time = dt.now(ZoneInfo(zone_str))
-        # time_formatted = time.strftime('%B %d, %H:%M')
-        timeformat_config = db.get_timeformat_config(target.id)
+
+        timeformat_config = db.get_timeformat_config(ctx.author.id)
         print(timeformat_config)
         time_formatted = None
         match timeformat_config:
@@ -121,6 +127,7 @@ class tzCog(commands.Cog, name='tz'):
     @tz.command(name='setFormat', brief='set timeformat config')
     async def setFormat(self, ctx, desired_format: int | str):
         timeformat = None
+        
         match desired_format:
             case 24:
                 timeformat = 24
@@ -128,7 +135,7 @@ class tzCog(commands.Cog, name='tz'):
                 timeformat = 12
             case "iso":
                 timeformat = 1
-            case _:
+            case _: # default
                 await send_embed(ctx, f'<@{ctx.author.id}>: Invalid Format... Available formats: 24, 12, iso')
                 return
 
@@ -136,8 +143,10 @@ class tzCog(commands.Cog, name='tz'):
         await send_embed(ctx, f'<@{ctx.author.id}>: Format set to {timeformat if timeformat != 1 else "iso"}')
 
     # todo: implement
-    @tz.command(name='into', brief='Get the time of an user at a specific time of yours')
-    async def into(self, ctx)
+    # @tz.command(name='into', brief='Get the time of an user at a specific time of yours') 
+    # async def into(self, ctx):
+    #     return
+
 
     # @tz.command(name='get', brief='get your timezone')
     # async def get(self, ctx, user: Optional[discord.Member]=None):
@@ -161,14 +170,23 @@ class tzCog(commands.Cog, name='tz'):
         description = """
             `,tz [@user|nickname|username|ID]` -> get the time of a user. If user option is empty then you get your own time.
 
-            `,tz set <timezone>` -> set your own timezone.
-                Examples:
-                    ,tz set Europe/Vienna
-                    ,tz set vienna
+`,tz set <timezone>` -> set your own timezone.
+      Examples:
+          ,tz set Europe/Vienna
+          ,tz set vienna
 
-            you can see supported timezones here:
-                <https://gist.github.com/Soheab/3bec6dd6c1e90962ef46b8545823820d>
-        """
+    you can see supported timezones here:
+      <https://gist.github.com/Soheab/3bec6dd6c1e90962ef46b8545823820d>
+
+`,tz setFormat <format>` -> sets your format
+
+    Possible values:
+        24
+        12
+        iso
+
+`,tz diff <user> [user]` -> timezone diff between users
+"""
 
         embed = discord.Embed(
             title="Help", description=description, color=0x7F00FF
@@ -176,10 +194,44 @@ class tzCog(commands.Cog, name='tz'):
 
         await send_embed(ctx, "", embed)
 
-    # todo implement
     @tz.command(name='diff', brief='Time difference between 2 users')
-    async def diff(self, ctx, user1: str, user2: str):
-        return
+    async def diff(self, ctx, user1: str, user2: Optional[str] = None):
+        target1 = ctx.author
+        if user2 is not None:
+            try:
+                target1 = await commands.MemberConverter().convert(ctx, user2)
+            except commands.MemberNotFound:
+                await send_embed(ctx, f'<@{ctx.author.id}>: Could not find that user... provide a username, mention, or ID')
+                return
+
+        zone1_str = db.get_timezone(target1.id)
+        if zone1_str is None:
+            if not user2:
+                await send_embed(ctx, f"<@{ctx.author.id}>: You dont have a timezone set")
+            else:
+                await send_embed(ctx, f'<@{ctx.author.id}>: {target1.name} doesnt have a timezone set')
+            return
+
+        target2 = await commands.MemberConverter().convert(ctx, user1)
+        zone2_str = db.get_timezone(target2.id)
+
+        if zone2_str is None:
+            await send_embed(ctx, f'<@{ctx.author.id}>: {target2.name} doesnt have a timezone set')
+            return
+
+        offset = lambda zone: dt.now(ZoneInfo(zone)).utcoffset()
+        td = offset(zone2_str) - offset(zone1_str)
+        prefix = "-" if td.total_seconds() < 0 else ""
+        if not user2:
+            try:
+                await send_embed(ctx, f'<@{ctx.author.id}>: Difference between you and {target2.name} is **{prefix}{naturaldelta(abs(td))}**')
+            except Exception as e:
+                print(e)
+        else:
+            try:
+                await send_embed(ctx, f'<@{ctx.author.id}>: Difference between {target1.name} and {target2.name} is **{prefix}{naturaldelta(abs(td))}**')
+            except Exception as e:
+                print(e)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):

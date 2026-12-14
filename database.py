@@ -14,16 +14,21 @@ class database:
         self.create_table()
 
     def create_table(self):
-        create_table_sql = """
-            CREATE TABLE IF NOT EXISTS timezones (
-            user_id INTEGER PRIMARY KEY,
-            timezone text NOT NULL,
-            timeformat_config INTEGER
-        );"""
         try:
             with sqlite3.connect(self.path) as conn:
                 cursor = conn.cursor()
-                cursor.execute(create_table_sql)
+
+                cursor.execute("""
+                            CREATE TABLE IF NOT EXISTS timezones (
+                                user_id INTEGER PRIMARY KEY,
+                                timezone TEXT NOT NULL,
+                                timeformat_config INTEGER
+                            );
+                        """)
+                try:
+                    cursor.execute("ALTER TABLE timezones ADD COLUMN timeformat_config INTEGER;")
+                except sqlite3.OperationalError:
+                    pass
                 conn.commit()
         except sqlite3.OperationalError as e:
             print("failed to open database: ", e)
@@ -60,45 +65,6 @@ class database:
                     sql = "INSERT INTO timezones(user_id, timezone) VALUES(?, ?)"
                     cursor.execute(sql, (user, zone))
 
-                conn.commit()
-        except sqlite3.OperationalError as e:
-            print("failed to open database: ", e)
-        finally:
-            conn.close()
-
-    def delete_user(self, user: int):
-        print(f'Deleting user: {user}')
-        try:
-            with sqlite3.connect(self.path) as conn:
-                cursor = conn.cursor()
-                sql = "DELETE FROM timezones WHERE user_id = ?"
-                cursor.execute(sql, (user,))
-                conn.commit()
-        except sqlite3.OperationalError as e:
-            print("failed to open database: ", e)
-        finally:
-            conn.close()
-    
-    def delete_user(self, user: int):
-        print(f'Deleting user: {user}')
-        try:
-            with sqlite3.connect(self.path) as conn:
-                cursor = conn.cursor()
-                sql = "DELETE FROM timezones WHERE user_id = ?"
-                cursor.execute(sql, (user,))
-                conn.commit()
-        except sqlite3.OperationalError as e:
-            print("failed to open database: ", e)
-        finally:
-            conn.close()
-
-    def delete_user(self, user: int):
-        print(f'Deleting user: {user}')
-        try:
-            with sqlite3.connect(self.path) as conn:
-                cursor = conn.cursor()
-                sql = "DELETE FROM timezones WHERE user_id = ?"
-                cursor.execute(sql, (user,))
                 conn.commit()
         except sqlite3.OperationalError as e:
             print("failed to open database: ", e)
@@ -157,7 +123,7 @@ class database:
         finally:
             conn.close()
 
-    def get_timeformat_config(self, user: int) -> int | 24:
+    def get_timeformat_config(self, user: int) -> int:
         query = "SELECT timeformat_config FROM timezones WHERE user_id = ?"
         try:
             with sqlite3.connect(self.path) as conn:
@@ -165,7 +131,7 @@ class database:
                 cursor.execute(query, (user,))
                 result = cursor.fetchone()
 
-                if result:
+                if result and result[0] is not None:
                     return result[0]
                 return 24
         except sqlite3.OperationalError as e:
