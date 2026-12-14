@@ -10,6 +10,7 @@ token = environ["TZ_BOT_TOKEN"]
 
 intents = discord.Intents.default()
 intents.message_content = True
+intents.members = True
 
 description="This bot is there to manage timezones of the server members."
 bot = commands.Bot(command_prefix=',', description=description, intents=intents)

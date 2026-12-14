@@ -66,6 +66,58 @@ class database:
         finally:
             conn.close()
 
+    def delete_user(self, user: int):
+        print(f'Deleting user: {user}')
+        try:
+            with sqlite3.connect(self.path) as conn:
+                cursor = conn.cursor()
+                sql = "DELETE FROM timezones WHERE user_id = ?"
+                cursor.execute(sql, (user,))
+                conn.commit()
+        except sqlite3.OperationalError as e:
+            print("failed to open database: ", e)
+        finally:
+            conn.close()
+    
+    def delete_user(self, user: int):
+        print(f'Deleting user: {user}')
+        try:
+            with sqlite3.connect(self.path) as conn:
+                cursor = conn.cursor()
+                sql = "DELETE FROM timezones WHERE user_id = ?"
+                cursor.execute(sql, (user,))
+                conn.commit()
+        except sqlite3.OperationalError as e:
+            print("failed to open database: ", e)
+        finally:
+            conn.close()
+
+    def delete_user(self, user: int):
+        print(f'Deleting user: {user}')
+        try:
+            with sqlite3.connect(self.path) as conn:
+                cursor = conn.cursor()
+                sql = "DELETE FROM timezones WHERE user_id = ?"
+                cursor.execute(sql, (user,))
+                conn.commit()
+        except sqlite3.OperationalError as e:
+            print("failed to open database: ", e)
+        finally:
+            conn.close()
+    
+    def delete_user(self, user: int):
+        print(f'Deleting user: {user}')
+        try:
+            with sqlite3.connect(self.path) as conn:
+                cursor = conn.cursor()
+                sql = "DELETE FROM timezones WHERE user_id = ?"
+                cursor.execute(sql, (user,))
+                conn.commit()
+        except sqlite3.OperationalError as e:
+            print("failed to open database: ", e)
+        finally:
+            conn.close()
+
     def write_timeformat_config(self, user: int, timeformat: int):
         print(f'Writing TIMEFORMAT_CONFIG: {user} -> {timeformat}')
 

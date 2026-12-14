@@ -181,5 +181,14 @@ class tzCog(commands.Cog, name='tz'):
     async def diff(self, ctx, user1: str, user2: str):
         return
 
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member):
+        if any(g.get_member(member.id) for g in self.bot.guilds):
+            print("bros in another server with me")
+            return
+
+        print(f"Member left: {member.id}")
+        db.delete_user(member.id)
+
 async def setup(bot):
     await bot.add_cog(tzCog(bot))
